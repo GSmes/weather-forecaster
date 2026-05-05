@@ -1,0 +1,15 @@
+<% content_for :title, "Forecast for #{@location.formatted_address}" %>
+
+<main class="container">
+  <h1>Current forecast</h1>
+  <p class="address"><%= @location.formatted_address %></p>
+
+  <section class="forecast">
+    <p class="temperature">
+      <%= number_with_precision(@forecast.temperature_f, precision: 0) %>&deg;F
+    </p>
+    <p class="description"><%= @forecast.description.to_s.capitalize %></p>
+  </section>
+
+  <p><%= link_to "Look up another address", root_path %></p>
+</main>

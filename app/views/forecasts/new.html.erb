@@ -1,0 +1,20 @@
+<% content_for :title, "Weather Forecaster" %>
+
+<main class="container">
+  <h1>Weather Forecaster</h1>
+  <p>Enter a street address, city, or ZIP and we'll fetch the current conditions.</p>
+
+  <% if flash[:alert].present? %>
+    <p class="flash flash-alert" role="alert"><%= flash[:alert] %></p>
+  <% end %>
+
+  <%= form_with url: forecast_path, method: :get, local: true, class: "forecast-form" do |form| %>
+    <%= form.label :address, "Address" %>
+    <%= form.text_field :address,
+          required: true,
+          autofocus: true,
+          placeholder: "1600 Amphitheatre Pkwy, Mountain View CA",
+          value: params[:address] %>
+    <%= form.submit "Get forecast" %>
+  <% end %>
+</main>

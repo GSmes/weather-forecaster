@@ -1,0 +1,84 @@
+require "rails_helper"
+
+RSpec.describe "Forecasts", type: :request do
+  let(:address)  { "1600 Amphitheatre Pkwy, Mountain View CA" }
+  let(:location) do
+    GeocodingService::Result.new(
+      latitude: 37.42,
+      longitude: -122.08,
+      postal_code: "94043",
+      formatted_address: "1600 Amphitheatre Pkwy, Mountain View, CA 94043, USA"
+    )
+  end
+  let(:forecast) { WeatherService::Forecast.new(temperature_f: 68.4, description: "clear sky") }
+
+  describe "GET /" do
+    it "renders the address form" do
+      get root_path
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include("Weather Forecaster")
+      expect(response.body).to include("Address")
+    end
+  end
+
+  describe "GET /forecast" do
+    context "with a resolvable address" do
+      before do
+        allow(GeocodingService).to receive(:call).with(address).and_return(location)
+        allow(WeatherService).to receive(:call)
+          .with(latitude: location.latitude, longitude: location.longitude)
+          .and_return(forecast)
+      end
+
+      it "renders the forecast for the address" do
+        get forecast_path, params: { address: address }
+
+        expect(response).to have_http_status(:ok)
+        expect(response.body).to include("68")
+        expect(response.body).to include("Clear sky")
+        expect(response.body).to include(location.formatted_address)
+      end
+    end
+
+    context "when the address is blank" do
+      it "redirects back with an alert" do
+        get forecast_path, params: { address: "  " }
+
+        expect(response).to redirect_to(root_path)
+        follow_redirect!
+        expect(response.body).to include("Please enter an address")
+      end
+    end
+
+    context "when geocoding fails to find the address" do
+      before do
+        allow(GeocodingService).to receive(:call)
+          .and_raise(GeocodingService::NotFound, "nope")
+      end
+
+      it "redirects back with a friendly alert" do
+        get forecast_path, params: { address: "nowhere" }
+
+        expect(response).to redirect_to(root_path)
+        follow_redirect!
+        expect(response.body).to include("couldn&#39;t find that address")
+      end
+    end
+
+    context "when the weather provider fails" do
+      before do
+        allow(GeocodingService).to receive(:call).and_return(location)
+        allow(WeatherService).to receive(:call)
+          .and_raise(WeatherService::RequestError, "boom")
+      end
+
+      it "redirects back with a generic alert" do
+        get forecast_path, params: { address: address }
+
+        expect(response).to redirect_to(root_path)
+        follow_redirect!
+        expect(response.body).to include("Something went wrong")
+      end
+    end
+  end
+end
