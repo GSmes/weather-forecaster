@@ -13,12 +13,12 @@ RSpec.describe GeocodingService do
       before do
         Geocoder::Lookup::Test.add_stub(
           address,
-          [{
+          [ {
             "latitude"    => 37.4224428,
             "longitude"   => -122.0842467,
             "address"     => "1600 Amphitheatre Pkwy, Mountain View, CA 94043, USA",
             "postal_code" => "94043"
-          }]
+          } ]
         )
       end
 
@@ -54,7 +54,7 @@ RSpec.describe GeocodingService do
       before do
         Geocoder::Lookup::Test.add_stub(
           address,
-          [{ "latitude" => 1.0, "longitude" => 2.0, "address" => "Somewhere" }]
+          [ { "latitude" => 1.0, "longitude" => 2.0, "address" => "Somewhere" } ]
         )
       end
 

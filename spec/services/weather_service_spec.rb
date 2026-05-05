@@ -22,7 +22,7 @@ RSpec.describe WeatherService do
             headers: { "Content-Type" => "application/json" },
             body: {
               "main"    => { "temp" => 68.4 },
-              "weather" => [{ "description" => "clear sky" }]
+              "weather" => [ { "description" => "clear sky" } ]
             }.to_json
           )
       end

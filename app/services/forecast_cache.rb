@@ -27,11 +27,11 @@ class ForecastCache
   # Returns [forecast, from_cache?]. The block is only invoked on a miss.
   def fetch
     cached = Rails.cache.read(@key)
-    return [cached, true] if cached
+    return [ cached, true ] if cached
 
     forecast = yield
     Rails.cache.write(@key, forecast, expires_in: TTL)
-    [forecast, false]
+    [ forecast, false ]
   end
 
   private
