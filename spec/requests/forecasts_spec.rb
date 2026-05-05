@@ -57,6 +57,52 @@ RSpec.describe "Forecasts", type: :request do
       end
     end
 
+    context "with two different addresses that resolve to the same ZIP" do
+      let(:other_address) { "345 Spear St, San Francisco, CA" }
+      let(:other_location) do
+        GeocodingService::Result.new(
+          latitude: 37.4225,
+          longitude: -122.0843,
+          postal_code: "94043", # same ZIP as `location`
+          formatted_address: "Same ZIP, different street"
+        )
+      end
+
+      before do
+        allow(GeocodingService).to receive(:call).with(address).and_return(location)
+        allow(GeocodingService).to receive(:call).with(other_address).and_return(other_location)
+        allow(WeatherService).to receive(:call).and_return(forecast)
+      end
+
+      it "serves the second address from cache because the ZIP matches" do
+        get forecast_path, params: { address: address }
+        expect(response.body).to include("Fresh from the weather service")
+
+        get forecast_path, params: { address: other_address }
+        expect(response.body).to include("Served from cache")
+        expect(WeatherService).to have_received(:call).once
+      end
+    end
+
+    context "when the cache entry has expired" do
+      before do
+        allow(GeocodingService).to receive(:call).with(address).and_return(location)
+        allow(WeatherService).to receive(:call).and_return(forecast)
+      end
+
+      it "fetches a fresh forecast after 30 minutes" do
+        get forecast_path, params: { address: address }
+        expect(response.body).to include("Fresh from the weather service")
+
+        travel_to(Time.current + 30.minutes + 1.second) do
+          get forecast_path, params: { address: address }
+          expect(response.body).to include("Fresh from the weather service")
+        end
+
+        expect(WeatherService).to have_received(:call).twice
+      end
+    end
+
     context "when the address is blank" do
       it "redirects back with an alert" do
         get forecast_path, params: { address: "  " }
