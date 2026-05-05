@@ -58,6 +58,9 @@ RSpec.configure do |config|
   # isolated from each other.
   config.before(:each) { Rails.cache.clear }
 
+  # Make `travel_to` and friends available in any spec.
+  config.include ActiveSupport::Testing::TimeHelpers
+
   # Filter lines from Rails gems in backtraces.
   config.filter_rails_from_backtrace!
   # arbitrary gems may also be filtered via:

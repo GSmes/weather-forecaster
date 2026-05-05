@@ -9,6 +9,16 @@
       <%= number_with_precision(@forecast.temperature_f, precision: 0) %>&deg;F
     </p>
     <p class="description"><%= @forecast.description.to_s.capitalize %></p>
+
+    <% if @from_cache %>
+      <p class="cache-indicator" data-cache-hit="true">
+        Served from cache (refreshes every 30 minutes)
+      </p>
+    <% else %>
+      <p class="cache-indicator" data-cache-hit="false">
+        Fresh from the weather service
+      </p>
+    <% end %>
   </section>
 
   <p><%= link_to "Look up another address", root_path %></p>

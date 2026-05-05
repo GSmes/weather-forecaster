@@ -38,6 +38,23 @@ RSpec.describe "Forecasts", type: :request do
         expect(response.body).to include("Clear sky")
         expect(response.body).to include(location.formatted_address)
       end
+
+      it "marks the first lookup as fresh and subsequent lookups as cached" do
+        get forecast_path, params: { address: address }
+        expect(response.body).to include("Fresh from the weather service")
+        expect(response.body).not_to include("Served from cache")
+
+        get forecast_path, params: { address: address }
+        expect(response.body).to include("Served from cache")
+        expect(response.body).not_to include("Fresh from the weather service")
+      end
+
+      it "only calls the weather service once across two requests for the same ZIP" do
+        get forecast_path, params: { address: address }
+        get forecast_path, params: { address: address }
+
+        expect(WeatherService).to have_received(:call).once
+      end
     end
 
     context "when the address is blank" do

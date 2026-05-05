@@ -21,10 +21,12 @@ class ForecastsController < ApplicationController
     end
 
     location = GeocodingService.call(address)
-    @forecast = WeatherService.call(
-      latitude: location.latitude,
-      longitude: location.longitude
-    )
+    @forecast, @from_cache = ForecastCache.fetch(location.postal_code) do
+      WeatherService.call(
+        latitude: location.latitude,
+        longitude: location.longitude
+      )
+    end
     @location = location
   rescue GeocodingService::Error, WeatherService::Error => e
     Rails.logger.warn("Forecast lookup failed: #{e.class}: #{e.message}")
