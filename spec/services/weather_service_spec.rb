@@ -61,7 +61,11 @@ RSpec.describe WeatherService do
     end
 
     context "when the API key is missing" do
-      before { ENV.delete("OPENWEATHER_API_KEY") }
+      before do
+        ENV.delete("OPENWEATHER_API_KEY")
+        allow(Rails.application.credentials).to receive(:dig)
+          .with(:openweather, :api_key).and_return(nil)
+      end
 
       it "raises ConfigurationError" do
         expect { described_class.call(latitude: latitude, longitude: longitude) }

@@ -1,21 +1,5 @@
-# Fetches current weather conditions from OpenWeatherMap for a given pair of
-# coordinates and returns a small immutable value object the views can render.
-#
-# We talk to OpenWeatherMap's "Current Weather" endpoint:
-#   https://api.openweathermap.org/data/2.5/weather
-#
-# This service is intentionally narrow: it knows how to make one HTTP call and
-# parse one response shape. Caching is the controller's responsibility (so the
-# cache key can be derived from the user's ZIP, per the assessment), and
-# geocoding is GeocodingService's responsibility.
-#
-# Usage:
-#   forecast = WeatherService.call(latitude: 37.42, longitude: -122.08)
-#   forecast.temperature_f # => 68.4
-#   forecast.description   # => "clear sky"
-#
-# Raises WeatherService::Error if the API key is missing or the upstream
-# request fails. The controller turns these into a friendly flash message.
+# Fetches current conditions from OpenWeatherMap's "Current Weather" endpoint.
+# https://api.openweathermap.org/data/2.5/weather
 class WeatherService
   Error             = Class.new(StandardError)
   ConfigurationError = Class.new(Error)

@@ -1,14 +1,3 @@
-# Handles the user-facing forecast lookup flow.
-#
-# Two actions:
-#   GET /          -> #new  : render the address-entry form
-#   GET /forecast  -> #show : geocode the address, fetch weather, render result
-#
-# The controller deliberately stays thin: it only orchestrates the
-# GeocodingService and WeatherService calls and translates their typed errors
-# into a friendly flash message. Caching is layered in at the controller level
-# in a follow-up commit so the cache key (ZIP code) lives close to the
-# request lifecycle.
 class ForecastsController < ApplicationController
   def new
   end

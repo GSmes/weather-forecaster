@@ -116,41 +116,14 @@ ForecastsController              app/controllers/forecasts_controller.rb
 | `ForecastCache` | Read-through cache keyed on the normalized 5-digit ZIP. Returns `[forecast, from_cache?]` so the view can render the indicator. | `ArgumentError` (blank ZIP) |
 | `GeocodingService::Result` / `WeatherService::Forecast` | Tiny `Struct`-based value objects. Immutable, easy to assert against in specs. | — |
 
-### Why this shape?
-
-- **Single Responsibility / Encapsulation.** No method does more than one
-  thing. The controller's `#show` is ~10 lines; each service has one public
-  entry point.
-- **Hexagonal-ish boundary.** Geocoder and Faraday are external concerns and
-  are only referenced inside their respective service objects, so swapping
-  providers (e.g. Google Geocoding, WeatherAPI) only touches one file.
-- **Typed errors.** Each service defines a base `Error` class and specific
-  subclasses, letting `ForecastsController#friendly_error_message` produce a
-  helpful message without leaking implementation details.
-- **Cache wrapper, not cache calls scattered everywhere.** `ForecastCache`
-  owns key normalization and TTL in one place. To swap the in-memory store
-  for Redis, change [`config/environments/production.rb`](config/environments/production.rb)
-  — the rest of the app is unaffected.
-
 ## Caching
 
-- **Backend:** `Rails.cache`, configured to `:memory_store` in every
-  environment. Per-process and not durable, which is fine for a 30-minute
-  TTL on small payloads.
-- **Key:** `"forecasts/<zip>"`, where `<zip>` is the input postal code with
-  non-digits stripped and truncated to 5 characters. So `"94043"`,
-  `"94043-1351"`, and `" 94043 "` all share one entry.
-- **TTL:** 30 minutes (`ForecastCache::TTL`).
-- **Indicator:** the show view renders a badge whose
-  `data-cache-hit` attribute is `"true"` or `"false"`.
-
-### Scaling notes
-
-The current `:memory_store` is per-process; with multiple Puma workers or a
-multi-server deployment, each process keeps its own cache. To get a shared
-cache, change `config.cache_store` to `:redis_cache_store` (or `:mem_cache_store`)
-in production — no other code changes are required because all cache access
-goes through `ForecastCache`.
+- Backend: `Rails.cache` with `:memory_store`.
+- Key: `"forecasts/<zip>"`, where `<zip>` is the postal code with non-digits
+  stripped and truncated to 5 characters.
+- TTL: 30 minutes (`ForecastCache::TTL`).
+- Indicator: the show view renders a badge whose `data-cache-hit` attribute
+  is `"true"` or `"false"`.
 
 ## Project layout
 
@@ -184,5 +157,6 @@ spec/
   `WeatherService::Forecast` and the show view; OpenWeatherMap's
   `forecast` endpoint exposes this. Skipped here in the interest of keeping
   the diff small and focused on the core requirements.
-- **Front-end JavaScript.** Stimulus and Turbo are loaded by default, but no
-  custom controllers were needed; the form is a plain GET request.
+- **Front-end JavaScript.** Importmap, Turbo, and Stimulus were stripped out
+  entirely. The form is a plain GET, no JS controllers are needed, and
+  removing them keeps the dependency surface honest.

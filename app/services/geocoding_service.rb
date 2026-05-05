@@ -1,20 +1,5 @@
-# Translates a free-form street address into the geographic data the rest of
-# the application needs to fetch and cache a forecast.
-#
-# This is a thin wrapper around the Geocoder gem. We isolate it behind a
-# service object so the controller and the WeatherService never see the
-# Geocoder API directly: if we ever swap providers (Google, Mapbox, etc.) only
-# this file changes.
-#
-# Usage:
-#   result = GeocodingService.call("1600 Amphitheatre Pkwy, Mountain View CA")
-#   result.latitude        # => 37.4224428
-#   result.longitude       # => -122.0842467
-#   result.postal_code     # => "94043"
-#   result.formatted_address
-#
-# Raises GeocodingService::Error if the address cannot be resolved or is
-# missing a postal code (we require one for the ZIP-keyed cache).
+# Resolves a free-form address to coordinates and a ZIP via the Geocoder gem.
+# A postal code is required so we can use it as the cache key.
 class GeocodingService
   Error      = Class.new(StandardError)
   NotFound   = Class.new(Error)
@@ -46,8 +31,6 @@ class GeocodingService
       formatted_address: geocoder_result.address
     )
   rescue Geocoder::Error => e
-    # Wrap any provider-specific error so callers only need to rescue our
-    # own error class.
     raise Error, "Geocoding failed: #{e.message}"
   end
 end
