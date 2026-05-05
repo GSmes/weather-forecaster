@@ -28,15 +28,37 @@ rbenv install 4.0.3
 
 # 2. Install gems
 bin/setup
-
-# 3. Configure your OpenWeatherMap API key (free tier is fine).
-#    Either set an env var:
-export OPENWEATHER_API_KEY=your-key-here
-#    ...or add it to Rails credentials:
-bin/rails credentials:edit
-#    openweather:
-#      api_key: your-key-here
 ```
+
+### Configuring the OpenWeatherMap API key
+
+The app needs an OpenWeatherMap API key (free tier is fine). It is read at
+runtime by [`WeatherService`](app/services/weather_service.rb) from either
+of these sources, in order:
+
+1. `ENV["OPENWEATHER_API_KEY"]` &mdash; useful for CI or one-off shells
+2. `Rails.application.credentials.dig(:openweather, :api_key)` &mdash; the
+   default for local development and production deployments
+
+For this assessment, a development key is already stored in
+[`config/credentials.yml.enc`](config/credentials.yml.enc) (encrypted, safe to
+commit). To decrypt it locally you need the matching `config/master.key`,
+which is **not** committed (see [`.gitignore`](.gitignore)) and must be
+shared out-of-band (e.g., copied from another team member, a password
+manager, or your secret store).
+
+To rotate or replace the key:
+
+```bash
+EDITOR="code --wait" bin/rails credentials:edit
+# add or update:
+# openweather:
+#   api_key: your-new-key
+```
+
+In production with Kamal, expose either `RAILS_MASTER_KEY` (so the encrypted
+credentials decrypt automatically) or `OPENWEATHER_API_KEY` directly &mdash;
+both are declared as secrets in [`config/deploy.yml`](config/deploy.yml).
 
 ## Running the app
 
