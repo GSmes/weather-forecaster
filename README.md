@@ -47,6 +47,12 @@ which is **not** committed (see [`.gitignore`](.gitignore)) and must be
 shared out-of-band (e.g., copied from another team member, a password
 manager, or your secret store).
 
+If you don't have a key, the app still works in **development**: when no key
+is configured, [`WeatherService`](app/services/weather_service.rb) returns
+canned data and the UI shows a "Demo mode" banner. Test and production
+environments still raise `ConfigurationError` so missing keys can't sneak
+into a real deployment.
+
 To rotate or replace the key:
 
 ```bash

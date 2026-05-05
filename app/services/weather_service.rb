@@ -5,7 +5,7 @@ class WeatherService
   ConfigurationError = Class.new(Error)
   RequestError       = Class.new(Error)
 
-  Forecast = Struct.new(:temperature_f, :description, keyword_init: true)
+  Forecast = Struct.new(:temperature_f, :description, :mock, keyword_init: true)
 
   ENDPOINT = "https://api.openweathermap.org/data/2.5/weather".freeze
 
@@ -19,6 +19,8 @@ class WeatherService
   end
 
   def call
+    return mock_forecast if mock_mode?
+
     response = http_client.get(ENDPOINT) do |req|
       req.params["lat"]   = @latitude
       req.params["lon"]   = @longitude
@@ -35,6 +37,17 @@ class WeatherService
 
   private
 
+  # In development, fall back to canned data when no API key is configured so
+  # reviewers can run the app without provisioning credentials. Test and
+  # production still raise ConfigurationError.
+  def mock_mode?
+    Rails.env.development? && api_key_value.blank?
+  end
+
+  def mock_forecast
+    Forecast.new(temperature_f: 68.0, description: "partly cloudy", mock: true)
+  end
+
   def parse(body)
     payload = body.is_a?(Hash) ? body : JSON.parse(body)
     main    = payload["main"] || {}
@@ -49,10 +62,14 @@ class WeatherService
   end
 
   def api_key
-    key = ENV["OPENWEATHER_API_KEY"].presence ||
-          Rails.application.credentials.dig(:openweather, :api_key)
+    key = api_key_value
     raise ConfigurationError, "OPENWEATHER_API_KEY is not set" if key.blank?
     key
+  end
+
+  def api_key_value
+    ENV["OPENWEATHER_API_KEY"].presence ||
+      Rails.application.credentials.dig(:openweather, :api_key)
   end
 
   def http_client

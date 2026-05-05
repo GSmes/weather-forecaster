@@ -60,7 +60,7 @@ RSpec.describe WeatherService do
       end
     end
 
-    context "when the API key is missing" do
+    context "when the API key is missing in test or production" do
       before do
         ENV.delete("OPENWEATHER_API_KEY")
         allow(Rails.application.credentials).to receive(:dig)
@@ -70,6 +70,24 @@ RSpec.describe WeatherService do
       it "raises ConfigurationError" do
         expect { described_class.call(latitude: latitude, longitude: longitude) }
           .to raise_error(WeatherService::ConfigurationError)
+      end
+    end
+
+    context "when the API key is missing in development" do
+      before do
+        ENV.delete("OPENWEATHER_API_KEY")
+        allow(Rails.application.credentials).to receive(:dig)
+          .with(:openweather, :api_key).and_return(nil)
+        allow(Rails.env).to receive(:development?).and_return(true)
+      end
+
+      it "returns a mock forecast without making any HTTP request" do
+        forecast = described_class.call(latitude: latitude, longitude: longitude)
+
+        expect(forecast.mock).to be(true)
+        expect(forecast.temperature_f).to be_a(Numeric)
+        expect(forecast.description).to be_present
+        expect(WebMock).not_to have_requested(:get, /openweathermap/)
       end
     end
   end

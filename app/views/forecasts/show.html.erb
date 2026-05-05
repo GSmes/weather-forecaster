@@ -4,6 +4,12 @@
   <h1>Current forecast</h1>
   <p class="address"><%= @location.formatted_address %></p>
 
+  <% if @forecast.mock %>
+    <p class="flash flash-alert" role="status">
+      Demo mode: showing canned data because no OpenWeatherMap API key is configured.
+    </p>
+  <% end %>
+
   <section class="forecast">
     <p class="temperature">
       <%= number_with_precision(@forecast.temperature_f, precision: 0) %>&deg;F
