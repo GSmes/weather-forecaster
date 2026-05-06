@@ -82,37 +82,9 @@ from cache.
 bundle exec rspec
 ```
 
-The full CI script (RuboCop, RSpec, Brakeman, bundler-audit, importmap audit)
-runs via:
-
-```bash
-bin/ci
-```
-
 ## Object decomposition
 
-The application is organized as a thin controller orchestrating three small,
-single-purpose service objects. Each one has a typed error class so callers
-can rescue narrowly.
-
-```
-HTTP request
-    │
-    ▼
-ForecastsController              app/controllers/forecasts_controller.rb
-    │   (orchestrates services, maps errors → flash messages)
-    │
-    ├──► GeocodingService        app/services/geocoding_service.rb
-    │       address ──► Geocoder ──► Result(lat, lon, postal_code, formatted_address)
-    │
-    └──► ForecastCache.fetch(zip) do
-              WeatherService     app/services/weather_service.rb
-                lat,lon ──► OpenWeatherMap ──► Forecast(temperature_f, description)
-            end
-            │ returns [forecast, from_cache?]
-            ▼
-        Rails.cache (memory_store, 30-minute TTL, key = "forecasts/<5-digit-zip>")
-```
+The application is organized as a thin controller orchestrating three small, single-purpose service objects. Each one has a typed error class so callers can rescue narrowly.
 
 | Object | Responsibility | Key error types |
 | --- | --- | --- |
@@ -154,15 +126,42 @@ spec/
   requests/                     # request specs for the controller
 ```
 
-## Things intentionally left out
+## Known limitations & improvement ideas
 
-- **Persistence / Active Record.** The assessment only requires a 30-minute
-  cache. Adding Postgres + Solid Cache for one ephemeral key/value would be
-  over-engineering.
-- **Bonus forecast detail (high/low, extended).** Could be added by extending
-  `WeatherService::Forecast` and the show view; OpenWeatherMap's
-  `forecast` endpoint exposes this. Skipped here in the interest of keeping
-  the diff small and focused on the core requirements.
-- **Front-end JavaScript.** Importmap, Turbo, and Stimulus were stripped out
-  entirely. The form is a plain GET, no JS controllers are needed, and
-  removing them keeps the dependency surface honest.
+These are intentional tradeoffs given the scope; corresponding `# TODO:`
+comments live at the top of the relevant file.
+
+### Functionality
+- **Bonus forecast detail (high/low, 5-day extended)** &mdash; extend
+  `WeatherService::Forecast` and add a call to OpenWeatherMap's
+  `/data/2.5/forecast` endpoint. (See [`weather_service.rb`](app/services/weather_service.rb).)
+- **No rate limiting on `/forecast`** &mdash; a reverse proxy or `Rack::Attack`
+  rule keyed on IP would prevent abuse of upstream APIs. (See
+  [`forecasts_controller.rb`](app/controllers/forecasts_controller.rb).)
+
+### Scaling & resilience
+- **Per-process cache.** `:memory_store` is local to each Puma worker. For a
+  shared cache, swap the store for `:redis_cache_store` in production. (See
+  [`forecast_cache.rb`](app/services/forecast_cache.rb).)
+- **Cold-cache thundering herd.** N concurrent requests for the same ZIP all
+  hit OpenWeatherMap. Mitigate with `Rails.cache.fetch(... race_condition_ttl:)`.
+  (See [`forecast_cache.rb`](app/services/forecast_cache.rb).)
+- **No retries / circuit breaker.** A failed upstream request bubbles up to
+  the user. `Faraday::Retry` with backoff and/or a circuit breaker would
+  harden this. (See [`weather_service.rb`](app/services/weather_service.rb).)
+- **Geocoder rate limits.** Nominatim allows 1 req/sec. For real traffic, use
+  a paid provider (Google, Mapbox), or cache geocoding results indefinitely
+  in a DB table instead of just forecasts in `Rails.cache`. (See
+  [`geocoding_service.rb`](app/services/geocoding_service.rb).)
+
+### Maintainability
+- **Inline orchestration in the controller.** As the workflow grows (forecast
+  detail, alerts, multiple providers), extract a `ForecastLookup` interactor
+  returning a single Result so the controller stays trivial. (See
+  [`forecasts_controller.rb`](app/controllers/forecasts_controller.rb).)
+
+### Observability
+- Errors are only logged at the controller; there are no metrics. Instrument
+  request count, latency, and cache hit ratio in `WeatherService` and
+  `ForecastCache` (e.g. via StatsD or OpenTelemetry). (See
+  [`weather_service.rb`](app/services/weather_service.rb).)

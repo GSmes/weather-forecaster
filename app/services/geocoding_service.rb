@@ -1,5 +1,10 @@
 # Resolves a free-form address to coordinates and a ZIP via the Geocoder gem.
 # A postal code is required so we can use it as the cache key.
+#
+# TODO:
+# - Geocoder rate limits are 1 req/sec. For real traffic, a paid provider
+#   (Google, Mapbox) might be necessary. Or cache geocoding results
+#   indefinitely in a DB table instead of just forecasts in Rails.cache.
 class GeocodingService
   Error      = Class.new(StandardError)
   NotFound   = Class.new(Error)

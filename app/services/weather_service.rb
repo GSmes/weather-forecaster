@@ -1,5 +1,13 @@
 # Fetches current conditions from OpenWeatherMap's "Current Weather" endpoint.
 # https://api.openweathermap.org/data/2.5/weather
+#
+# TODO:
+# - Bonus forecast detail (today's high/low, 5-day outlook) by extending Forecast
+#   and adding a second HTTP call here.
+# - A single failed upstream request bubbles up to the user. Faraday::Retry
+#   with backoff and/or a circuit breaker would harden this.
+# - Observability: Errors are only logged at the controller. Adding metrics
+#   (request count, latency, cache hit ratio) and structured logs would help.
 class WeatherService
   Error             = Class.new(StandardError)
   ConfigurationError = Class.new(Error)

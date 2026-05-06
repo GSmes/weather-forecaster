@@ -1,3 +1,11 @@
+# Forecast lookup orchestration.
+#
+# TODO:
+# - As the workflow grows (forecast detail, alerts, multiple providers),
+#   extract a ForecastLookup interactor returning a single Result so this
+#   controller stays skinny.
+# - No rate limiting on /forecast. A reverse proxy or Rack::Attack rule
+#   keyed on IP would prevent abuse of upstream APIs.
 class ForecastsController < ApplicationController
   def new
   end
