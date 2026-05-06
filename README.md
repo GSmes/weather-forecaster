@@ -4,8 +4,7 @@ A small Ruby on Rails app that takes a street address, geocodes it, and shows
 the current temperature for that location. Forecasts are cached for 30 minutes
 per ZIP code, and the UI tells you whether a result was served from cache.
 
-Built as a coding assessment; see [Coding-Assessment-Outline.md](Coding-Assessment-Outline.md)
-for the original requirements.
+See [Coding-Assessment-Outline.md](Coding-Assessment-Outline.md) for the original requirements.
 
 ## Stack
 
@@ -69,7 +68,7 @@ both are declared as secrets in [`config/deploy.yml`](config/deploy.yml).
 ## Running the app
 
 ```bash
-bin/dev          # starts the server on http://localhost:3000
+Rails s          # starts the server on http://localhost:3000
 ```
 
 Enter an address, click **Get forecast**, and you'll see the current
@@ -102,29 +101,6 @@ The application is organized as a thin controller orchestrating three small, sin
 - TTL: 30 minutes (`ForecastCache::TTL`).
 - Indicator: the show view renders a badge whose `data-cache-hit` attribute
   is `"true"` or `"false"`.
-
-## Project layout
-
-```
-app/
-  controllers/
-    forecasts_controller.rb     # the only application controller
-  services/
-    geocoding_service.rb        # address → coords + ZIP
-    weather_service.rb          # coords → current weather
-    forecast_cache.rb           # ZIP-keyed read-through cache
-  views/
-    forecasts/
-      new.html.erb              # address form
-      show.html.erb             # forecast result + cache indicator
-config/
-  initializers/
-    geocoder.rb                 # Nominatim/OSM lookup config
-  routes.rb                     # root + GET /forecast
-spec/
-  services/                     # unit specs for the three services
-  requests/                     # request specs for the controller
-```
 
 ## Known limitations & improvement ideas
 
