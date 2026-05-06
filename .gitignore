@@ -33,3 +33,11 @@
 # Ignore key files for decrypting credentials and more.
 /config/*.key
 
+# OS files
+.DS_Store
+
+# Ignore master key for decrypting credentials
+/config/master.key
+
+# Ignore node_modules if present
+/node_modules
