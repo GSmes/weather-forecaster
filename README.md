@@ -68,7 +68,7 @@ both are declared as secrets in [`config/deploy.yml`](config/deploy.yml).
 ## Running the app
 
 ```bash
-Rails s          # starts the server on http://localhost:3000
+rails s          # starts the server on http://localhost:3000
 ```
 
 Enter an address, click **Get forecast**, and you'll see the current
